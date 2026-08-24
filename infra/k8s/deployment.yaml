@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consumer
+  namespace: dryrun
+  labels:
+    app: consumer
+    project: dryrun
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: consumer
+  template:
+    metadata:
+      labels:
+        app: consumer
+        project: dryrun
+    spec:
+      serviceAccountName: consumer
+      containers:
+        - name: consumer
+          # Substituir <ACCOUNT_ID> pelo id da conta (ou via CI/CD)
+          image: <ACCOUNT_ID>.dkr.ecr.us-east-1.amazonaws.com/dryrun-consumer:latest
+          env:
+            - name: KAFKA_BOOTSTRAP
+              value: "<MSK_BOOTSTRAP_BROKERS_SASL_IAM>"
+            - name: TOPIC
+              value: "transactions.processed"
+            - name: GROUP_ID
+              value: "dryrun-consumer"
+            - name: REPORTS_BUCKET
+              value: "dryrun-reports-<ACCOUNT_ID>"
+            - name: AWS_REGION
+              value: "us-east-1"
+            - name: FLUSH_INTERVAL_SECONDS
+              value: "30"
+            - name: FLUSH_MAX_EVENTS
+              value: "1000"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "true"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
